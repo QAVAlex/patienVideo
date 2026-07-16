@@ -1,0 +1,83 @@
+<head>
+    <title>Text-to-Speech Example Application</title>
+    <script src="//unpkg.com/alpinejs" defer></script>
+    <style>
+        #input {
+            min-width: 100px;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 50px;
+        }
+
+        #input div {
+            margin-bottom: 20px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 20px;
+            display: block;
+        }
+
+        #submit {
+            width: 125px;
+        }
+    </style>
+</head>
+
+<body x-data="app">
+    <form id="input" method="GET" action="/read" @submit.prevent="submitText">
+        <div>
+            <label for="voice">Select a voice:</label>
+            <select x-model="voice">
+                <template x-for="voice of voices">
+                    <option :value="voice.Id" x-text="voice.Gender + ' | ' + voice.Name + ' | ' + voice.LanguageName"></option>
+                </template>
+            </select>
+        </div>
+        <div>
+            <label for="text">Patient:</label>
+            <input x-model="patient" maxlength="1000" minlength="1" name="text" placeholder="Enter a patient..."></input>
+        </div>
+        <button type="submit" id="submit">Run</button>
+    </form>
+    <audio x-ref="player"></audio>
+
+    <script>
+        const app = () => ({
+            patient: "Sarah",
+            voices: [],
+            voice: null,
+            text: [
+                'Good morning! Welcome to Oakwood Medical Center. How can I help you today?',
+                `Hello. My name is ${this.patient}. I have an appointent at 9am`,
+            ],
+            init() {
+                this.retrieveVoices()
+            },
+            async retrieveVoices() {
+                const response = await fetch('/voices')
+                const json = await response.json()
+                for (const x of json) {
+                    const indx = x.SupportedEngines.findIndex((en) => en == 'standard')
+                    if (indx >= 0) {
+                        if (!this.voice) {
+                            this.voice = x.Id;
+                        }
+                        this.voices.push(x);
+                    }
+                }
+            },
+            submitText() {
+                this.$refs.player.src = '/welcome.mp3'
+                this.$refs.player.play();
+                this.$refs.player.onended = () => {
+                    this.$refs.player.src = '/read?voiceId=' + encodeURIComponent(this.voice) +'&text=' + encodeURIComponent(this.text[1]) + '&outputFormat=' + 'mp3';
+                    this.$refs.player.play();
+                }
+            }
+        })
+    </script>
+</body>
+
+</html>
